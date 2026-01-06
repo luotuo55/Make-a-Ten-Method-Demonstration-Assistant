@@ -1,6 +1,6 @@
 
 import React, { useState, useEffect } from 'react';
-import { AlertCircle, CheckCircle2, ArrowRightCircle, Sparkles } from 'lucide-react';
+import { ArrowRightCircle } from 'lucide-react';
 import { Language } from '../types';
 
 interface BranchDiagramProps {
@@ -54,107 +54,177 @@ const BranchDiagram: React.FC<BranchDiagramProps> = ({ num1, num2, borrowed, onB
     else if (activeField === 'resultField') setLocalResult("");
   };
 
-  const num1CenterX = 60; 
-  const num2CenterX = 240; 
-  const boxWidth = 80;
-  const boxGap = 16;
-  const part1CenterX = num2CenterX - (boxWidth / 2 + boxGap / 2) + 4;
+  // ==========================================
+  // 核心结算：逻辑坐标系统 (Settlement System)
+  // ==========================================
+  
+  // X 轴基准
+  const X_NUM1 = 60;
+  const X_PLUS = 130;
+  const X_NUM2 = 200;
+  const X_EQUAL = 270;
+  const X_RESULT = 340;
+  const X_PART1 = 165;
+  const X_PART2 = 235;
+
+  // Y 轴基准
+  const Y_ROW1 = 60;           // 数字中心行
+  const Y_ANCHOR_T = 100;      // 算式下方的起始点 (线条从此向下)
+  
+  const BOX_SIZE = 64;         // 输入框标准尺寸 (w-16 = 64px)
+  const Y_ROW2 = 205;          // 分解框中心行
+  const Y_BOX_TOP = Y_ROW2 - (BOX_SIZE / 2);    // 173 (顶边缘)
+  const Y_BOX_BOTTOM = Y_ROW2 + (BOX_SIZE / 2); // 237 (底边缘)
+  
+  const Y_BRIDGE = 285;        // 凑十线底部横线高度
+
+  // 计算路径
+  const lPath = `M ${X_NUM1},${Y_ANCHOR_T} L ${X_NUM1},${Y_BRIDGE} L ${X_PART1},${Y_BRIDGE} L ${X_PART1},${Y_BOX_BOTTOM + 2}`;
+  const badgeX = (X_NUM1 + X_PART1) / 2;
 
   const getGuidance = () => {
     if (lang === 'zh') {
-      if (part1 === 0) return { text: `想：${num1} 加几等于 10？`, subText: "点击左边蓝色框，给左边凑个 10 吧！", color: "text-blue-600", type: 'step1' };
-      if (!isMakeTenSuccessful) return { text: `${num1} 加 ${part1} 不等于 10 哦`, subText: "凑成 10 还需要几？", color: "text-red-500", type: 'error' };
-      if (!hasPart2Input) return { text: `凑成 10 了！那 ${num2} 还可以分成 ${part1} 和几？`, subText: "点击右边橙色框填入余数", color: "text-orange-600", type: 'step2' };
-      if (!isDecompositionCorrect) return { text: `分解不对哦，${part1} 加 ${part2Num} 不等于 ${num2}`, subText: "重新检查右边的数字", color: "text-red-500", type: 'error' };
-      if (!hasResultInput) return { text: `算一算：10 加 ${part2Num} 等于多少？`, subText: "点击等号后的框填入结果", color: "text-indigo-600", type: 'step3' };
-      if (!isFinalResultCorrect) return { text: `结果算错啦！10 加 ${part2Num} 是多少呢？`, subText: "别灰心，再算一次", color: "text-red-500", type: 'error' };
-      return { text: `太棒了！你完全掌握了凑十法！`, subText: `${num1} + ${num2} = ${correctSum}，正确！`, color: "text-green-600", type: 'success' };
+      if (part1 === 0) return { text: `想：${num1} + ? = 10`, subText: "点击左侧虚框给第一个数凑 10", color: "text-blue-600" };
+      if (!isMakeTenSuccessful) return { text: `${num1} + ${part1} ≠ 10`, subText: "再试一个数字？", color: "text-red-500" };
+      if (!hasPart2Input) return { text: `凑成 10 啦！${num2} 还可以分成 ${part1} 和几？`, subText: "填入右边的余数", color: "text-orange-600" };
+      if (!isDecompositionCorrect) return { text: `分法不对哦：${part1} + ${part2Num} ≠ ${num2}`, subText: "检查分解的两个数", color: "text-red-500" };
+      if (!hasResultInput) return { text: `最后一步：10 + ${part2Num} = ?`, subText: "填入最终答案", color: "text-indigo-600" };
+      if (!isFinalResultCorrect) return { text: `算错了：10 + ${part2Num} 等于几？`, subText: "再认真算算", color: "text-red-500" };
+      return { text: `太棒了！计算正确`, subText: `${num1} + ${num2} = ${correctSum}`, color: "text-green-600" };
     } else {
-      if (part1 === 0) return { text: `Think: ${num1} + ? = 10`, subText: "Click the blue box to reach 10!", color: "text-blue-600", type: 'step1' };
-      if (!isMakeTenSuccessful) return { text: `${num1} + ${part1} is not 10`, subText: "How many more to make 10?", color: "text-red-500", type: 'error' };
-      if (!hasPart2Input) return { text: `Made 10! Now split ${num2} into ${part1} and ?`, subText: "Click the orange box for the rest", color: "text-orange-600", type: 'step2' };
-      if (!isDecompositionCorrect) return { text: `Wrong split! ${part1} + ${part2Num} != ${num2}`, subText: "Check the number on the right", color: "text-red-500", type: 'error' };
-      if (!hasResultInput) return { text: `Now: what is 10 + ${part2Num}?`, subText: "Click the box after '=' for result", color: "text-indigo-600", type: 'step3' };
-      if (!isFinalResultCorrect) return { text: `Incorrect! What is 10 + ${part2Num}?`, subText: "Try again, you can do it!", color: "text-red-500", type: 'error' };
-      return { text: `Great Job! You mastered it!`, subText: `${num1} + ${num2} = ${correctSum} is correct!`, color: "text-green-600", type: 'success' };
+      if (part1 === 0) return { text: `Think: ${num1} + ? = 10`, subText: "Help the first number reach 10", color: "text-blue-600" };
+      if (!isMakeTenSuccessful) return { text: `${num1} + ${part1} ≠ 10`, subText: "Try another number", color: "text-red-500" };
+      if (!hasPart2Input) return { text: `Made 10! Now split ${num2} into ${part1} and ?`, subText: "Fill in the rest", color: "text-orange-600" };
+      if (!isDecompositionCorrect) return { text: `Wrong split: ${part1} + ${part2Num} ≠ ${num2}`, subText: "Check the decomposition", color: "text-red-500" };
+      if (!hasResultInput) return { text: `Final Step: 10 + ${part2Num} = ?`, subText: "Enter the result", color: "text-indigo-600" };
+      if (!isFinalResultCorrect) return { text: `Oops: 10 + ${part2Num} = ?`, subText: "Think one more time", color: "text-red-500" };
+      return { text: `Awesome! Well Done`, subText: `${num1} + ${num2} = ${correctSum}`, color: "text-green-600" };
     }
   };
 
   const guidance = getGuidance();
   const keypadLabel = lang === 'zh' ? 
-    (activeField === 'part1' ? '凑十位？' : activeField === 'part2' ? '余数位？' : '结果？') :
-    (activeField === 'part1' ? 'Give how many?' : activeField === 'part2' ? 'Left how many?' : 'Final result?');
-  const clearBtn = lang === 'zh' ? '清除' : 'Clear';
-  const doneBtn = lang === 'zh' ? '完成' : 'Done';
-  const continuePrompt = lang === 'zh' ? '点击空框继续' : 'Click a box to start';
+    (activeField === 'part1' ? '凑十数' : activeField === 'part2' ? '余数位' : '结果位') :
+    (activeField === 'part1' ? 'To Ten' : activeField === 'part2' ? 'Rest' : 'Sum');
 
   return (
-    <div className="flex flex-row items-center justify-between p-12 bg-white rounded-[50px] shadow-2xl border-4 border-slate-50 w-full h-full min-h-[550px]">
-      <div className="relative h-full w-[480px] shrink-0">
-        <div className="grid grid-cols-[120px_60px_120px_60px_120px] items-center justify-items-center text-[100px] font-medium text-slate-900 mb-4 h-32">
-          <div className="w-full text-center">{num1}</div>
-          <div className="text-slate-800 text-7xl font-light">+</div>
-          <div className="w-full text-center">{num2}</div>
-          <div className="text-slate-800 text-7xl font-light">=</div>
-          <div onClick={() => setActiveField('resultField')} className={`w-28 h-28 border-[4px] rounded-xl flex items-center justify-center cursor-pointer transition-all duration-300 ${activeField === 'resultField' ? 'border-indigo-500 bg-indigo-50 ring-4 ring-indigo-100' : isFinalResultCorrect ? 'border-green-500 bg-green-50' : 'border-slate-300 bg-white'}`}>
-             {hasResultInput ? <span className={`text-6xl font-black ${isFinalResultCorrect ? 'text-green-600' : 'text-slate-700'}`}>{localResult}</span> : <span className="text-slate-200 text-5xl">?</span>}
-          </div>
+    <div className="flex flex-col md:flex-row items-center justify-center p-4 md:p-8 bg-white rounded-[40px] shadow-lg border-2 border-slate-50 w-full h-full min-h-[400px] gap-8">
+      
+      {/* 枝形图展示区域 - 稳定容器 */}
+      <div className="relative w-[400px] h-[320px] shrink-0 bg-slate-50/30 rounded-3xl overflow-hidden border border-slate-100/50 shadow-inner">
+        
+        {/* Row 1: 算式数字 */}
+        <div className="absolute font-black text-slate-800 text-[64px] leading-none select-none transition-all duration-500" style={{ left: X_NUM1, top: Y_ROW1, transform: 'translate(-50%, -50%)' }}>{num1}</div>
+        <div className="absolute font-light text-slate-300 text-3xl select-none" style={{ left: X_PLUS, top: Y_ROW1, transform: 'translate(-50%, -50%)' }}>+</div>
+        <div className="absolute font-black text-slate-800 text-[64px] leading-none select-none transition-all duration-500" style={{ left: X_NUM2, top: Y_ROW1, transform: 'translate(-50%, -50%)' }}>{num2}</div>
+        <div className="absolute font-light text-slate-300 text-3xl select-none" style={{ left: X_EQUAL, top: Y_ROW1, transform: 'translate(-50%, -50%)' }}>=</div>
+        
+        {/* 最终结果框 */}
+        <div 
+          onClick={() => setActiveField('resultField')}
+          className={`absolute w-20 h-20 border-[3px] rounded-2xl flex items-center justify-center cursor-pointer transition-all duration-300 ${activeField === 'resultField' ? 'border-indigo-500 bg-white ring-4 ring-indigo-100 z-10' : isFinalResultCorrect ? 'border-green-500 bg-green-50' : 'border-slate-200 bg-white'}`}
+          style={{ left: X_RESULT, top: Y_ROW1, transform: 'translate(-50%, -50%)' }}
+        >
+          {hasResultInput ? <span className={`text-4xl font-black ${isFinalResultCorrect ? 'text-green-600' : 'text-slate-700'}`}>{localResult}</span> : <span className="text-slate-200 text-3xl font-bold">?</span>}
         </div>
-        <div className="grid grid-cols-[120px_60px_120px_60px_120px] justify-items-center h-20">
-          <div className="col-start-3 w-full h-full relative">
-            <svg className="w-full h-full" viewBox="0 0 120 80" preserveAspectRatio="none">
-              <line x1="60" y1="0" x2="25" y2="70" stroke="#94a3b8" strokeWidth="3" strokeLinecap="round" />
-              <line x1="60" y1="0" x2="95" y2="70" stroke="#94a3b8" strokeWidth="3" strokeLinecap="round" />
-            </svg>
-          </div>
+
+        {/* Row 2: 分解框 Part 1 */}
+        <div 
+          onClick={() => setActiveField('part1')}
+          className={`absolute w-16 h-16 border-[3px] rounded-xl flex items-center justify-center cursor-pointer transition-all z-10 ${activeField === 'part1' ? 'border-blue-500 bg-white ring-4 ring-blue-100' : isMakeTenSuccessful ? 'border-green-500 bg-green-50' : 'border-slate-200 bg-white'}`}
+          style={{ left: X_PART1, top: Y_ROW2, transform: 'translate(-50%, -50%)' }}
+        >
+          <span className={`text-3xl font-bold ${part1 ? (isMakeTenSuccessful ? 'text-green-600' : 'text-blue-600') : 'text-slate-200'}`}>{part1 || '?'}</span>
         </div>
-        <div className="grid grid-cols-[120px_60px_120px_60px_120px] justify-items-center h-24">
-          <div className="col-start-3 w-full flex justify-center gap-4 items-center">
-            <div onClick={() => setActiveField('part1')} className={`w-20 h-20 border-[3px] rounded-xl flex items-center justify-center cursor-pointer transition-all ${activeField === 'part1' ? 'border-blue-500 bg-blue-50 ring-4 ring-blue-100' : isMakeTenSuccessful ? 'border-green-500 bg-green-50' : 'border-slate-300 bg-slate-50/50'}`}>
-              <span className={`text-5xl font-medium ${part1 ? (isMakeTenSuccessful ? 'text-green-600' : 'text-blue-600') : 'text-slate-300'}`}>{part1 || '?'}</span>
-            </div>
-            <div onClick={() => setActiveField('part2')} className={`w-20 h-20 border-[3px] rounded-xl flex items-center justify-center cursor-pointer transition-all ${activeField === 'part2' ? 'border-orange-500 bg-orange-50 ring-4 ring-orange-100' : isDecompositionCorrect ? 'border-green-500 bg-green-50' : 'border-slate-300 bg-slate-50/50'}`}>
-              <span className={`text-5xl font-medium ${hasPart2Input ? (isDecompositionCorrect ? 'text-green-600' : 'text-red-600') : 'text-slate-300'}`}>{hasPart2Input ? localPart2 : '?'}</span>
-            </div>
-          </div>
+
+        {/* Row 2: 分解框 Part 2 */}
+        <div 
+          onClick={() => setActiveField('part2')}
+          className={`absolute w-16 h-16 border-[3px] rounded-xl flex items-center justify-center cursor-pointer transition-all z-10 ${activeField === 'part2' ? 'border-orange-500 bg-white ring-4 ring-orange-100' : isDecompositionCorrect ? 'border-green-500 bg-green-50' : 'border-slate-200 bg-white'}`}
+          style={{ left: X_PART2, top: Y_ROW2, transform: 'translate(-50%, -50%)' }}
+        >
+          <span className={`text-3xl font-bold ${hasPart2Input ? (isDecompositionCorrect ? 'text-green-600' : 'text-orange-600') : 'text-slate-200'}`}>{hasPart2Input ? localPart2 : '?'}</span>
         </div>
-        <svg className="absolute inset-0 w-full h-full pointer-events-none" viewBox="0 0 480 550" preserveAspectRatio="none">
-          <path d={`M ${num1CenterX},150 L ${num1CenterX},380 L ${part1CenterX},380 L ${part1CenterX},340`} fill="none" stroke={isMakeTenSuccessful ? "#22c55e" : "#94a3b8"} strokeWidth="4" strokeLinecap="round" className="transition-colors duration-500" />
-          <text x={num1CenterX + 20} y="425" fill={isMakeTenSuccessful ? "#22c55e" : "#ef4444"} fontSize="36" fontWeight="bold" className="kids-font transition-colors">10</text>
+
+        {/* SVG 线条：结算同步 */}
+        <svg className="absolute inset-0 w-full h-full pointer-events-none" viewBox="0 0 400 320">
+          {/* V 型分解线 (起点在 num2 底部，终点在输入框顶边中心) */}
+          <line 
+            x1={X_NUM2} y1={Y_ANCHOR_T} 
+            x2={X_PART1} y2={Y_BOX_TOP - 4} 
+            stroke="#cbd5e1" strokeWidth="3" strokeLinecap="round" 
+          />
+          <line 
+            x1={X_NUM2} y1={Y_ANCHOR_T} 
+            x2={X_PART2} y2={Y_BOX_TOP - 4} 
+            stroke="#cbd5e1" strokeWidth="3" strokeLinecap="round" 
+          />
+          
+          {/* L 型凑十线 (起点在 num1 底部，终点在输入框1底边中心) */}
+          <path 
+            d={lPath} 
+            fill="none" 
+            stroke={isMakeTenSuccessful ? "#22c55e" : "#cbd5e1"} 
+            strokeWidth="3" 
+            strokeLinecap="round" 
+            className="transition-colors duration-500" 
+          />
+          
+          {/* "10" 徽章：结算在 L 线桥接段几何中心 */}
+          {isMakeTenSuccessful && (
+            <g className="animate-in fade-in zoom-in duration-500">
+               <rect x={badgeX - 18} y={Y_BRIDGE - 32} width="36" height="22" rx="6" fill="#22c55e" />
+               <text x={badgeX} y={Y_BRIDGE - 16} fill="white" fontSize="14" fontWeight="900" textAnchor="middle" className="kids-font">10</text>
+            </g>
+          )}
         </svg>
       </div>
 
-      <div className="flex-1 flex flex-col items-center justify-center border-l-2 border-slate-50 ml-8 pl-8 h-full min-w-[420px] gap-8">
-        <div className="w-full flex flex-col gap-4 min-h-[160px] justify-center text-center px-4">
-          <div className={`text-5xl font-bold leading-tight kids-font transition-all duration-300 ${guidance.color}`}>{guidance.text}</div>
-          <div className="text-2xl text-slate-400 font-medium kids-font flex items-center justify-center gap-2">
-            {guidance.type === 'error' ? <AlertCircle size={24} className="text-red-400" /> : guidance.type === 'success' ? <Sparkles size={24} className="text-yellow-400" /> : <ArrowRightCircle size={24} className="text-slate-300" />}
-            {guidance.subText}
-          </div>
-        </div>
-        <div className="w-full flex justify-center">
-          {activeField ? (
-            <div className="w-full max-w-[320px] bg-slate-50 p-6 rounded-[40px] shadow-inner border-2 border-slate-100">
-              <div className="flex justify-between items-center mb-4 px-2">
-                <span className="text-xl font-bold text-slate-700 kids-font">{keypadLabel}</span>
-                <button onClick={() => setActiveField(null)} className="text-slate-400 p-2">✕</button>
+      {/* 右侧交互面板 */}
+      <div className="flex-1 flex flex-col items-center justify-center h-full min-w-[320px] max-w-[450px]">
+        {activeField ? (
+          <div className="w-full flex flex-col gap-6 animate-in slide-in-from-bottom-4 duration-300">
+            <div className="bg-slate-50 p-6 rounded-[32px] border-2 border-slate-100">
+              <div className="flex justify-between items-center mb-4">
+                <span className="text-xs font-black uppercase text-slate-400 tracking-widest">{keypadLabel}</span>
+                <span className={`text-xl font-bold kids-font ${guidance.color}`}>{guidance.text}</span>
               </div>
-              <div className="grid grid-cols-3 gap-3">
+              <div className="grid grid-cols-3 gap-2">
                 {[1, 2, 3, 4, 5, 6, 7, 8, 9].map(num => (
-                  <button key={num} onClick={() => handleKeypadInput(num)} className="h-16 bg-white text-3xl font-bold rounded-2xl border-2 border-slate-100 hover:bg-indigo-500 hover:text-white transition-all">{num}</button>
+                  <button 
+                    key={num} 
+                    onClick={() => handleKeypadInput(num)} 
+                    className="h-12 bg-white text-xl font-bold rounded-2xl border-2 border-slate-100 hover:border-indigo-400 hover:bg-indigo-50 hover:text-indigo-600 transition-all active:scale-95 shadow-sm"
+                  >
+                    {num}
+                  </button>
                 ))}
-                <button onClick={handleClear} className="h-16 bg-slate-200 text-lg font-bold rounded-2xl">{clearBtn}</button>
-                <button onClick={() => handleKeypadInput(0)} className="h-16 bg-white text-3xl font-bold rounded-2xl border-2 border-slate-100">{0}</button>
-                <button onClick={() => setActiveField(null)} className="h-16 bg-indigo-500 text-white text-lg font-bold rounded-2xl">{doneBtn}</button>
+                <button onClick={handleClear} className="h-12 bg-slate-200 text-xs font-bold rounded-2xl hover:bg-slate-300 transition-colors uppercase tracking-tighter">{lang === 'zh' ? '清除' : 'CLR'}</button>
+                <button onClick={() => handleKeypadInput(0)} className="h-12 bg-white text-xl font-bold rounded-2xl border-2 border-slate-100 hover:border-indigo-400 active:scale-95">0</button>
+                <button onClick={() => setActiveField(null)} className="h-12 bg-indigo-500 text-white text-xs font-bold rounded-2xl hover:bg-indigo-600 transition-all active:scale-95 shadow-md shadow-indigo-200 uppercase tracking-tighter">{lang === 'zh' ? '确定' : 'OK'}</button>
               </div>
             </div>
-          ) : (
-            <div onClick={() => { if (!isMakeTenSuccessful) setActiveField('part1'); else if (!isDecompositionCorrect) setActiveField('part2'); else setActiveField('resultField'); }} className="p-8 bg-blue-50 rounded-[40px] border-2 border-blue-100 flex flex-col items-center gap-4 cursor-pointer hover:bg-blue-100 transition-all animate-pulse">
-               <div className="w-16 h-16 bg-blue-500 text-white rounded-full flex items-center justify-center shadow-lg"><ArrowRightCircle size={40} /></div>
-               <span className="text-blue-600 font-bold kids-font text-2xl">{continuePrompt}</span>
+          </div>
+        ) : (
+          <div className="flex flex-col items-center gap-6 text-center animate-in fade-in duration-700">
+            <div className="space-y-2">
+              <div className={`text-4xl font-black kids-font leading-tight ${guidance.color}`}>{guidance.text}</div>
+              <div className="text-lg text-slate-400 font-medium kids-font">{guidance.subText}</div>
             </div>
-          )}
-        </div>
+            
+            <button 
+              onClick={() => { 
+                if (!isMakeTenSuccessful) setActiveField('part1'); 
+                else if (!isDecompositionCorrect) setActiveField('part2'); 
+                else setActiveField('resultField'); 
+              }} 
+              className="px-10 py-5 bg-indigo-50 text-indigo-600 rounded-full border-2 border-indigo-100 flex items-center gap-4 hover:bg-indigo-100 transition-all group active:scale-95 shadow-sm"
+            >
+               <ArrowRightCircle className="group-hover:translate-x-1 transition-transform" size={28} />
+               <span className="font-black kids-font text-2xl">{lang === 'zh' ? '开始填空' : 'Start Filling'}</span>
+            </button>
+          </div>
+        )}
       </div>
     </div>
   );
